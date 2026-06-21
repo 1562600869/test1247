@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>龙舟队管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f0f4f8;color:#333;min-height:100vh}
+.header{background:linear-gradient(135deg,#1a3a5c,#2d6a9f);color:#fff;padding:20px 30px;display:flex;align-items:center;gap:16px}
+.header h1{font-size:22px;font-weight:700;letter-spacing:1px}
+.header .icon{font-size:30px}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #e2e8f0;padding:0 20px}
+.tab{padding:12px 24px;cursor:pointer;font-size:14px;color:#64748b;border-bottom:2px solid transparent;transition:all .2s;user-select:none}
+.tab:hover{color:#2d6a9f}
+.tab.active{color:#2d6a9f;border-bottom-color:#2d6a9f;font-weight:600}
+.container{max-width:1100px;margin:20px auto;padding:0 20px}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:20px;margin-bottom:16px}
+.card h2{font-size:16px;color:#1a3a5c;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e8ecf1}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;color:#64748b}
+.form-group input,.form-group select{padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:#2d6a9f}
+.btn{padding:7px 16px;border:none;border-radius:6px;font-size:13px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-primary{background:#2d6a9f;color:#fff}
+.btn-primary:hover{background:#1a3a5c}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-danger:hover{background:#c0392b}
+.btn-success{background:#27ae60;color:#fff}
+.btn-success:hover{background:#1e8449}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-outline{background:#fff;color:#2d6a9f;border:1px solid #2d6a9f}
+.btn-outline:hover{background:#eef4fa}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f7f9fc;text-align:left;padding:8px 10px;color:#475569;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #f1f5f9}
+tr:hover td{background:#fafbfc}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.tag-active{background:#d4edda;color:#155724}
+.tag-leave{background:#fff3cd;color:#856404}
+.tag-quit{background:#f8d7da;color:#721c24}
+.tag-drummer{background:#e0e7ff;color:#3730a3}
+.tag-steerer{background:#fce7f3;color:#9d174d}
+.tag-paddler{background:#d1fae5;color:#065f46}
+.tag-sub{background:#fef3c7;color:#92400e}
+.pagination{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;font-size:13px}
+.pagination button{min-width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:10px}
+.stat-card{background:#f7f9fc;border-radius:8px;padding:14px;text-align:center}
+.stat-card .value{font-size:28px;font-weight:700;color:#2d6a9f}
+.stat-card .label{font-size:12px;color:#64748b;margin-top:4px}
+.pos-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.pos-item{text-align:center;background:#f7f9fc;border-radius:8px;padding:12px}
+.pos-item .count{font-size:24px;font-weight:700;color:#2d6a9f}
+.pos-item .pos-name{font-size:12px;color:#64748b;margin-top:2px}
+.panel{display:none}
+.panel.active{display:block}
+.toast{position:fixed;top:20px;right:20px;padding:10px 20px;border-radius:8px;color:#fff;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.toast-ok{background:#27ae60}
+.toast-err{background:#e74c3c}
+.empty{text-align:center;padding:30px;color:#94a3b8;font-size:14px}
+.checkin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:10px}
+.checkin-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:6px;background:#f7f9fc;font-size:13px}
+.checkin-item.checked{background:#d4edda}
+.inline-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="icon">🐉</span>
+  <h1>龙舟队 · 队员管理与训练出勤系统</h1>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="members">队员管理</div>
+  <div class="tab" data-tab="trainings">训练计划</div>
+  <div class="tab" data-tab="attendance">出勤签到</div>
+  <div class="tab" data-tab="stats">统计报表</div>
+</div>
+
+<div class="container">
+
+  <!-- 队员管理 -->
+  <div class="panel active" id="panel-members">
+    <div class="card">
+      <h2>添加队员</h2>
+      <div class="form-row">
+        <div class="form-group"><label>昵称</label><input id="m-nick" placeholder="昵称"></div>
+        <div class="form-group"><label>手机</label><input id="m-phone" placeholder="手机号"></div>
+        <div class="form-group"><label>位置</label><select id="m-pos"><option>划手</option><option>鼓手</option><option>舵手</option><option>替补</option></select></div>
+        <div class="form-group"><label>状态</label><select id="m-status"><option>在队</option><option>休假</option><option>退队</option></select></div>
+        <button class="btn btn-primary" onclick="addMember()">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>队员列表</h2>
+      <table>
+        <thead><tr><th>ID</th><th>昵称</th><th>手机</th><th>位置</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="member-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 训练计划 -->
+  <div class="panel" id="panel-trainings">
+    <div class="card">
+      <h2>添加训练计划</h2>
+      <div class="form-row">
+        <div class="form-group"><label>训练日期</label><input type="date" id="t-date"></div>
+        <div class="form-group"><label>时段</label><select id="t-slot"><option>早训</option><option>晚训</option></select></div>
+        <div class="form-group"><label>时长(分钟)</label><input type="number" id="t-dur" min="1" value="60"></div>
+        <div class="form-group"><label>训练地点</label><input id="t-loc" placeholder="地点"></div>
+        <button class="btn btn-primary" onclick="addTraining()">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>训练计划列表</h2>
+      <table>
+        <thead><tr><th>ID</th><th>日期</th><th>时段</th><th>时长</th><th>地点</th><th>已签到</th><th>操作</th></tr></thead>
+        <tbody id="training-tbody"></tbody>
+      </table>
+      <div class="pagination" id="training-pager"></div>
+    </div>
+  </div>
+
+  <!-- 出勤签到 -->
+  <div class="panel" id="panel-attendance">
+    <div class="card">
+      <h2>选择训练场次</h2>
+      <div class="form-row">
+        <div class="form-group"><label>训练</label><select id="att-training" onchange="loadAttendance()"><option value="">-- 请选择 --</option></select></div>
+      </div>
+    </div>
+    <div class="card" id="att-panel" style="display:none">
+      <h2>签到操作</h2>
+      <div id="att-member-list"></div>
+    </div>
+    <div class="card" id="att-detail-panel" style="display:none">
+      <h2>已签到队员</h2>
+      <div id="att-detail-list"></div>
+    </div>
+  </div>
+
+  <!-- 统计报表 -->
+  <div class="panel" id="panel-stats">
+    <div class="card">
+      <h2>个人月度出勤</h2>
+      <div class="form-row">
+        <div class="form-group"><label>队员</label><select id="s-member"><option value="">-- 请选择 --</option></select></div>
+        <div class="form-group"><label>年份</label><input type="number" id="s-year" min="2020" max="2099"></div>
+        <div class="form-group"><label>月份</label><select id="s-month"></select></div>
+        <button class="btn btn-primary" onclick="loadMemberStats()">查询</button>
+      </div>
+      <div id="member-stats-area"></div>
+    </div>
+    <div class="card">
+      <h2>各位置月度出勤人次</h2>
+      <div class="form-row">
+        <div class="form-group"><label>年份</label><input type="number" id="p-year" min="2020" max="2099"></div>
+        <div class="form-group"><label>月份</label><select id="p-month"></select></div>
+        <button class="btn btn-primary" onclick="loadPositionStats()">查询</button>
+      </div>
+      <div id="position-stats-area"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var API = '';
+var currentTrainingPage = 1;
+
+function $(id){return document.getElementById(id)}
+function qs(sel){return document.querySelector(sel)}
+
+function toast(msg, ok){
+  var t=$('toast');
+  t.textContent=msg;
+  t.className='toast show '+(ok?'toast-ok':'toast-err');
+  setTimeout(function(){t.className='toast'},2200);
+}
+
+function api(method, path, body){
+  var opts={method:method,headers:{'Content-Type':'application/json'}};
+  if(body) opts.body=JSON.stringify(body);
+  return fetch(API+path, opts).then(function(r){return r.json()});
+}
+
+function posTag(pos){
+  var m={'鼓手':'tag-drummer','舵手':'tag-steerer','划手':'tag-paddler','替补':'tag-sub'};
+  return '<span class="tag '+(m[pos]||'')+'">'+pos+'</span>';
+}
+function statusTag(s){
+  var m={'在队':'tag-active','休假':'tag-leave','退队':'tag-quit'};
+  return '<span class="tag '+(m[s]||'')+'">'+s+'</span>';
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    tab.classList.add('active');
+    $('panel-'+tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab==='attendance') loadAttendanceTrainings();
+    if(tab.dataset.tab==='stats'){loadStatsMembers();initStatsMonths();}
+  });
+});
+
+// ===== Members =====
+function loadMembers(){
+  api('GET','/api/members').then(function(list){
+    var html='';
+    list.forEach(function(m){
+      html+='<tr><td>'+m.id+'</td><td>'+esc(m.nickname)+'</td><td>'+esc(m.phone)+'</td><td>'+posTag(m.position)+'</td><td>'+statusTag(m.status)+'</td>';
+      html+='<td><button class="btn btn-sm btn-outline" onclick="editMember('+m.id+',\''+esc(m.nickname)+'\',\''+esc(m.phone)+'\',\''+m.position+'\',\''+m.status+'\')">编辑</button> ';
+      html+='<button class="btn btn-sm btn-danger" onclick="delMember('+m.id+')">删除</button></td></tr>';
+    });
+    if(!list.length) html='<tr><td colspan="6" class="empty">暂无队员</td></tr>';
+    $('member-tbody').innerHTML=html;
+  });
+}
+
+function addMember(){
+  var nick=$('m-nick').value.trim();
+  var phone=$('m-phone').value.trim();
+  var pos=$('m-pos').value;
+  var st=$('m-status').value;
+  if(!nick){toast('请输入昵称',false);return;}
+  api('POST','/api/members',{nickname:nick,phone:phone,position:pos,status:st}).then(function(r){
+    if(r.id){toast('添加成功',true);$('m-nick').value='';$('m-phone').value='';loadMembers();}
+    else toast('添加失败',false);
+  });
+}
+
+function editMember(id,nick,phone,pos,st){
+  var newNick=prompt('昵称:',nick);
+  if(newNick===null) return;
+  var newPhone=prompt('手机:',phone);
+  if(newPhone===null) return;
+  var newPos=prompt('位置(鼓手/舵手/划手/替补):',pos);
+  if(newPos===null) return;
+  var newSt=prompt('状态(在队/休假/退队):',st);
+  if(newSt===null) return;
+  api('PUT','/api/members/'+id,{nickname:newNick,phone:newPhone,position:newPos,status:newSt}).then(function(r){
+    if(r.ok){toast('修改成功',true);loadMembers();}
+    else toast('修改失败',false);
+  });
+}
+
+function delMember(id){
+  if(!confirm('确认删除该队员?')) return;
+  api('DELETE','/api/members/'+id).then(function(r){
+    if(r.ok){toast('删除成功',true);loadMembers();}
+    else toast('删除失败',false);
+  });
+}
+
+// ===== Trainings =====
+function loadTrainings(page){
+  page=page||1;
+  currentTrainingPage=page;
+  api('GET','/api/trainings?page='+page).then(function(data){
+    var html='';
+    data.items.forEach(function(t){
+      html+='<tr><td>'+t.id+'</td><td>'+t.train_date+'</td><td>'+t.time_slot+'</td><td>'+t.duration_min+'分钟</td><td>'+esc(t.location)+'</td><td><button class="btn btn-sm btn-outline" onclick="viewAttendance('+t.id+')">'+t.id+'</button></td>';
+      html+='<td><button class="btn btn-sm btn-outline" onclick="editTraining('+t.id+',\''+t.train_date+'\',\''+t.time_slot+'\','+t.duration_min+',\''+esc(t.location)+'\')">编辑</button> ';
+      html+='<button class="btn btn-sm btn-danger" onclick="delTraining('+t.id+')">删除</button></td></tr>';
+    });
+    if(!data.items.length) html='<tr><td colspan="7" class="empty">暂无训练计划</td></tr>';
+    $('training-tbody').innerHTML=html;
+    var phtml='';
+    if(data.total_pages>1){
+      phtml+='<button class="btn btn-sm btn-outline" '+(page<=1?'disabled':'')+' onclick="loadTrainings('+(page-1)+')">上一页</button>';
+      phtml+=' <span>'+page+' / '+data.total_pages+'</span> ';
+      phtml+='<button class="btn btn-sm btn-outline" '+(page>=data.total_pages?'disabled':'')+' onclick="loadTrainings('+(page+1)+')">下一页</button>';
+    }
+    $('training-pager').innerHTML=phtml;
+  });
+}
+
+function addTraining(){
+  var date=$('t-date').value;
+  var slot=$('t-slot').value;
+  var dur=parseInt($('t-dur').value);
+  var loc=$('t-loc').value.trim();
+  if(!date){toast('请选择日期',false);return;}
+  if(!dur||dur<1){toast('时长需为正整数',false);return;}
+  if(!loc){toast('请输入地点',false);return;}
+  api('POST','/api/trainings',{train_date:date,time_slot:slot,duration_min:dur,location:loc}).then(function(r){
+    if(r.id){toast('添加成功',true);$('t-date').value='';$('t-dur').value='60';$('t-loc').value='';loadTrainings();}
+    else toast('添加失败',false);
+  });
+}
+
+function editTraining(id,date,slot,dur,loc){
+  var newDate=prompt('训练日期(YYYY-MM-DD):',date);
+  if(newDate===null) return;
+  var newSlot=prompt('时段(早训/晚训):',slot);
+  if(newSlot===null) return;
+  var newDur=prompt('时长(分钟):',dur);
+  if(newDur===null) return;
+  newDur=parseInt(newDur);
+  if(!newDur||newDur<1){toast('时长需为正整数',false);return;}
+  var newLoc=prompt('地点:',loc);
+  if(newLoc===null) return;
+  api('PUT','/api/trainings/'+id,{train_date:newDate,time_slot:newSlot,duration_min:newDur,location:newLoc}).then(function(r){
+    if(r.ok){toast('修改成功',true);loadTrainings(currentTrainingPage);}
+    else toast('修改失败',false);
+  });
+}
+
+function delTraining(id){
+  if(!confirm('确认删除该训练计划? 关联签到也将删除。')) return;
+  api('DELETE','/api/trainings/'+id).then(function(r){
+    if(r.ok){toast('删除成功',true);loadTrainings(currentTrainingPage);}
+    else toast('删除失败',false);
+  });
+}
+
+function viewAttendance(tid){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+  qs('[data-tab="attendance"]').classList.add('active');
+  $('panel-attendance').classList.add('active');
+  loadAttendanceTrainings(function(){
+    $('att-training').value=tid;
+    loadAttendance();
+  });
+}
+
+// ===== Attendance =====
+function loadAttendanceTrainings(cb){
+  api('GET','/api/trainings?page=1&page_size=999').then(function(data){
+    var sel=$('att-training');
+    sel.innerHTML='<option value="">-- 请选择 --</option>';
+    data.items.forEach(function(t){
+      sel.innerHTML+='<option value="'+t.id+'">'+t.train_date+' '+t.time_slot+' '+esc(t.location)+'</option>';
+    });
+    if(cb) cb();
+  });
+}
+
+function loadAttendance(){
+  var tid=$('att-training').value;
+  if(!tid){$('att-panel').style.display='none';$('att-detail-panel').style.display='none';return;}
+  $('att-panel').style.display='block';
+  $('att-detail-panel').style.display='block';
+  api('GET','/api/members').then(function(members){
+    api('GET','/api/trainings/attendance?training_id='+tid).then(function(attended){
+      var attIds={};
+      attended.forEach(function(a){attIds[a.member_id]=true;});
+      var activeMembers=members.filter(function(m){return m.status==='在队';});
+      var html='<div class="checkin-grid">';
+      activeMembers.forEach(function(m){
+        var checked=attIds[m.id];
+        html+='<div class="checkin-item '+(checked?'checked':'')+'">';
+        html+=esc(m.nickname)+' '+posTag(m.position);
+        if(checked){
+          html+=' <button class="btn btn-sm btn-danger" onclick="cancelCheckin('+m.id+','+tid+')">取消</button>';
+        }else{
+          html+=' <button class="btn btn-sm btn-success" onclick="doCheckin('+m.id+','+tid+')">签到</button>';
+        }
+        html+='</div>';
+      });
+      if(!activeMembers.length) html+='<div class="empty">无在队队员</div>';
+      html+='</div>';
+      $('att-member-list').innerHTML=html;
+
+      var dhtml='<div class="checkin-grid">';
+      attended.forEach(function(a){
+        dhtml+='<div class="checkin-item checked">'+esc(a.nickname)+' '+posTag(a.position)+'</div>';
+      });
+      if(!attended.length) dhtml+='<div class="empty">暂无签到</div>';
+      dhtml+='</div>';
+      $('att-detail-list').innerHTML=dhtml;
+    });
+  });
+}
+
+function doCheckin(mid,tid){
+  api('POST','/api/attendance/checkin',{member_id:mid,training_id:tid}).then(function(r){
+    toast(r.msg,r.ok);
+    if(r.ok) loadAttendance();
+  });
+}
+
+function cancelCheckin(mid,tid){
+  if(!confirm('确认取消签到?')) return;
+  api('POST','/api/attendance/cancel',{member_id:mid,training_id:tid}).then(function(r){
+    toast('已取消签到',true);
+    loadAttendance();
+  });
+}
+
+// ===== Stats =====
+function initStatsMonths(){
+  var now=new Date();
+  $('s-year').value=now.getFullYear();
+  $('p-year').value=now.getFullYear();
+  for(var i=1;i<=12;i++){
+    var opt='<option value="'+i+'" '+(i===now.getMonth()+1?'selected':'')+'>'+i+'月</option>';
+    $('s-month').innerHTML+=opt;
+    $('p-month').innerHTML+=opt;
+  }
+}
+
+function loadStatsMembers(){
+  api('GET','/api/members').then(function(list){
+    var sel=$('s-member');
+    sel.innerHTML='<option value="">-- 请选择 --</option>';
+    list.forEach(function(m){
+      sel.innerHTML+='<option value="'+m.id+'">'+esc(m.nickname)+' ('+m.position+')</option>';
+    });
+  });
+}
+
+function loadMemberStats(){
+  var mid=$('s-member').value;
+  var year=parseInt($('s-year').value);
+  var month=parseInt($('s-month').value);
+  if(!mid){toast('请选择队员',false);return;}
+  api('GET','/api/stats/member?member_id='+mid+'&year='+year+'&month='+month).then(function(data){
+    var rate=(data.rate*100).toFixed(1);
+    var html='<div class="stats-grid">';
+    html+='<div class="stat-card"><div class="value">'+data.attended+'</div><div class="label">本月出勤次数</div></div>';
+    html+='<div class="stat-card"><div class="value">'+data.total_trainings+'</div><div class="label">本月训练场次</div></div>';
+    html+='<div class="stat-card"><div class="value">'+rate+'%</div><div class="label">出勤率</div></div>';
+    html+='</div>';
+    $('member-stats-area').innerHTML=html;
+  });
+}
+
+function loadPositionStats(){
+  var year=parseInt($('p-year').value);
+  var month=parseInt($('p-month').value);
+  api('GET','/api/stats/position?year='+year+'&month='+month).then(function(data){
+    var html='<div class="pos-grid">';
+    var names={'鼓手':'🥁 鼓手','舵手':'🧭 舵手','划手':'🚣 划手','替补':'📋 替补'};
+    ['鼓手','舵手','划手','替补'].forEach(function(pos){
+      html+='<div class="pos-item"><div class="count">'+(data[pos]||0)+'</div><div class="pos-name">'+(names[pos]||pos)+'</div></div>';
+    });
+    html+='</div>';
+    $('position-stats-area').innerHTML=html;
+  });
+}
+
+function esc(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+loadMembers();
+loadTrainings();
+</script>
+</body>
+</html>
