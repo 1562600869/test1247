@@ -426,11 +426,12 @@ function loadMemberStats(){
   var month=parseInt($('s-month').value);
   if(!mid){toast('请选择队员',false);return;}
   api('GET','/api/stats/member?member_id='+mid+'&year='+year+'&month='+month).then(function(data){
-    var rate=(data.rate*100).toFixed(1);
+    var rateText=(data.rate===null||data.rate===undefined)?data.msg:(data.rate*100).toFixed(1)+'%';
+    var rateClass=data.rate===null||data.rate===undefined?' color:#94a3b8;font-size:16px;':'';
     var html='<div class="stats-grid">';
     html+='<div class="stat-card"><div class="value">'+data.attended+'</div><div class="label">本月出勤次数</div></div>';
     html+='<div class="stat-card"><div class="value">'+data.total_trainings+'</div><div class="label">本月训练场次</div></div>';
-    html+='<div class="stat-card"><div class="value">'+rate+'%</div><div class="label">出勤率</div></div>';
+    html+='<div class="stat-card"><div class="value" style="'+rateClass+'">'+rateText+'</div><div class="label">出勤率</div></div>';
     html+='</div>';
     $('member-stats-area').innerHTML=html;
   });

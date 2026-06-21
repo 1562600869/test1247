@@ -3,6 +3,15 @@ import os
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dragonboat.db")
 
+VALID_POSITIONS = ("鼓手", "舵手", "划手", "替补")
+VALID_STATUSES = ("在队", "休假", "退队")
+VALID_TIME_SLOTS = ("早训", "晚训")
+
+
+def validate_enum(value, valid, field_name):
+    if value not in valid:
+        raise ValueError(f"{field_name} 必须是 {valid} 之一，当前值: {value}")
+
 
 def get_conn():
     conn = sqlite3.connect(DB_PATH)
@@ -50,6 +59,8 @@ def init_db():
 
 
 def add_member(nickname, phone, position, status="在队"):
+    validate_enum(position, VALID_POSITIONS, "位置")
+    validate_enum(status, VALID_STATUSES, "状态")
     conn = get_conn()
     try:
         c = conn.cursor()
@@ -74,6 +85,8 @@ def list_members():
 
 
 def update_member(member_id, nickname, phone, position, status):
+    validate_enum(position, VALID_POSITIONS, "位置")
+    validate_enum(status, VALID_STATUSES, "状态")
     conn = get_conn()
     try:
         c = conn.cursor()
@@ -99,6 +112,7 @@ def delete_member(member_id):
 
 
 def add_training(train_date, time_slot, duration_min, location):
+    validate_enum(time_slot, VALID_TIME_SLOTS, "时段")
     conn = get_conn()
     try:
         c = conn.cursor()
@@ -131,6 +145,7 @@ def list_trainings(page=1, page_size=10):
 
 
 def update_training(training_id, train_date, time_slot, duration_min, location):
+    validate_enum(time_slot, VALID_TIME_SLOTS, "时段")
     conn = get_conn()
     try:
         c = conn.cursor()
@@ -238,8 +253,12 @@ def member_monthly_stats(member_id, year, month):
             (member_id, date_prefix + "%"),
         )
         attended = c.fetchone()["attended"]
-        rate = round(attended / total_trainings, 4) if total_trainings > 0 else 0
-        return {"attended": attended, "total_trainings": total_trainings, "rate": rate}
+        if total_trainings == 0:
+            return {"attended": attended, "total_trainings": total_trainings,
+                    "rate": None, "msg": "暂无训练记录"}
+        rate = round(attended / total_trainings, 4)
+        return {"attended": attended, "total_trainings": total_trainings,
+                "rate": rate, "msg": None}
     finally:
         conn.close()
 
